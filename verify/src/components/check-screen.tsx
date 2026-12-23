@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Loader2, MessageSquare, Phone, TriangleAlert, X } from "lucide-react";
+import Image from "next/image";
+import { Check, ChevronDown, House, Loader2, MessageSquare, TriangleAlert, X } from "lucide-react";
+import exampleLabel from "../../public/label-example.png";
+import mark from "../../public/logo-mark.png";
+import photo from "../../public/photo-check.jpg";
 import { BrandBar } from "./brand-bar";
 import { ProductPhoto } from "./product-photo";
-import { SUPPORT_PHONE, SUPPORT_TEL } from "@/lib/brand";
+import { WhatsAppHelp } from "./whatsapp-help";
+import { SHOP_URL } from "@/lib/brand";
 import { digitsOnly, formatDateTime, groupDigits, isTzMobile, MAX_CODE_LENGTH, MAX_PLACE, REGIONS } from "@/lib/format";
 import { TONE, WEB_COPY, type CheckOutcome, type Lang, type Tone } from "@/lib/messages";
 
@@ -13,9 +18,11 @@ export interface UnitInfo { token: string; serial: string; name: string; size: s
 const T = {
   sw: {
     title: "Hakiki bidhaa yako", lead: (n: number) => `Kwangua sehemu ya fedha kwenye lebo, kisha andika namba ${n} zilizojificha.`,
-    code: "Namba ya siri", phone: "Namba ya simu", phoneHint: "Tutakutumia majibu kwa SMS. Si lazima.",
+    code: "Namba ya siri", phone: "Namba ya simu", phoneHint: "Majibu kwa SMS, si lazima",
     where: "Umenunua wapi?", optional: "Si lazima", region: "Chagua mkoa", place: "Jina la duka au mtaa, mfano Kariakoo",
-    submit: "Hakiki", busy: "Tunahakiki", again: "Hakiki bidhaa nyingine", retry: "Jaribu tena", call: "Piga simu",
+    submit: "Hakiki", busy: "Tunahakiki", again: "Hakiki bidhaa nyingine", retry: "Jaribu tena",
+    home: "Ukurasa wa mwanzo", help: "Unahitaji msaada? Tuandikie WhatsApp", example: "Mfano wa lebo, namba iko chini ya sehemu ya fedha",
+    hello: "Habari Original Plus. Naomba msaada kuhakiki bidhaa.", told: (title: string) => `Habari Original Plus. Nimehakiki bidhaa, jibu ni: ${title}.`,
     sms: "Majibu yametumwa kwa SMS", serial: "Lebo", first: "Ilihakikiwa mara ya kwanza", times: "Imehakikiwa mara",
     expired: "Muda wa matumizi wa bidhaa hii umepita.",
     errCode: (n: number) => `Andika tarakimu zote ${n}.`, errPhone: "Angalia namba ya simu, mfano 0712 345 678.",
@@ -23,9 +30,11 @@ const T = {
   },
   en: {
     title: "Check your product", lead: (n: number) => `Scratch the silver strip on the label, then enter the ${n} hidden digits.`,
-    code: "Secret code", phone: "Phone number", phoneHint: "We will text you the answer. Optional.",
+    code: "Secret code", phone: "Phone number", phoneHint: "Answer by SMS, optional",
     where: "Where did you buy it?", optional: "Optional", region: "Choose a region", place: "Shop or street, for example Kariakoo",
-    submit: "Check", busy: "Checking", again: "Check another product", retry: "Try again", call: "Call",
+    submit: "Check", busy: "Checking", again: "Check another product", retry: "Try again",
+    home: "Homepage", help: "Need help? Message us on WhatsApp", example: "Example label, the code is under the silver strip",
+    hello: "Hello Original Plus. I need help checking a product.", told: (title: string) => `Hello Original Plus. I checked a product and the answer was: ${title}.`,
     sms: "We sent the answer by SMS", serial: "Label", first: "First checked", times: "Times checked",
     expired: "This product is past its expiry date.",
     errCode: (n: number) => `Enter all ${n} digits.`, errPhone: "Check the phone number, for example 0712 345 678.",
@@ -38,6 +47,29 @@ const TONES: Record<Tone, { band: string; Icon: typeof Check }> = {
   warn: { band: "bg-gold text-ink", Icon: TriangleAlert },
   bad: { band: "bg-bad text-white", Icon: X },
 };
+
+/** On a computer the brand photo fills the right side, or just the logo beside a warning. Phones get the page alone. */
+function Frame({ bar, warning, children }: { bar: React.ReactNode; warning?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_46%]">
+      <main className="flex min-h-dvh flex-col px-5 pb-10 lg:px-10">
+        <BrandBar>{bar}</BrandBar>
+        <div className="mx-auto w-full max-w-md lg:my-auto">{children}</div>
+      </main>
+      <aside className="relative hidden lg:block">
+        <div className="sticky top-0 h-dvh">
+          {warning ? (
+            <div className="grid h-full place-items-center bg-raised"><Image src={mark} alt="" className="h-44 w-auto" /></div>
+          ) : (
+            <div className="relative h-full">
+              <Image src={photo} alt="" fill sizes="46vw" placeholder="blur" className="object-cover object-[52%_50%]" />
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
 
 export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | null; codeLength: number; fakeToken?: string }) {
   const [lang, setLang] = useState<Lang>("sw");
@@ -85,16 +117,28 @@ export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | 
     }
   }
 
-  const toggle = (
-    <div className="flex rounded-lg bg-raised p-1 text-[13px]" role="group" aria-label="Lugha / Language">
-      {(["sw", "en"] as const).map((l) => (
-        <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l}
-          className={`h-8 rounded-md px-3 transition-colors ${lang === l ? "bg-white font-medium shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-soft"}`}>
-          {l === "sw" ? "Kiswahili" : "English"}
-        </button>
-      ))}
+  const bar = (
+    <div className="flex items-center gap-2">
+      <a href={SHOP_URL} title={t.home}
+        className="flex h-10 items-center gap-2 rounded-lg border border-black/15 px-2.5 text-[14px] font-medium transition-colors hover:bg-raised sm:px-3.5">
+        <House size={18} strokeWidth={1.75} aria-hidden /> <span className="whitespace-nowrap max-sm:sr-only lg:max-xl:sr-only">{t.home}</span>
+      </a>
+      <div className="flex rounded-lg bg-raised p-1 text-[13px]" role="group" aria-label="Lugha / Language">
+        {([["sw", "Kiswahili"], ["en", "English"]] as const).map(([l, name]) => (
+          <button key={l} type="button" onClick={() => setLang(l)} aria-pressed={lang === l} aria-label={name}
+            className={`h-8 rounded-md px-2.5 transition-colors sm:px-3 ${lang === l ? "bg-white font-medium shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-soft"}`}>
+            <span className="sm:hidden">{l === "sw" ? "SW" : "EN"}</span><span className="max-sm:hidden">{name}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
+  const homeButton = (
+    <a href={SHOP_URL} className="flex h-14 items-center justify-center gap-2.5 rounded-xl border border-black/15 font-medium transition-colors hover:bg-raised">
+      <House size={18} strokeWidth={1.75} aria-hidden /> {t.home}
+    </a>
+  );
+  const about = (text: string, serial?: string) => (serial ? `${text} ${t.serial} ${serial}.` : text);
 
   if (outcome) {
     const tone = TONE[outcome.result];
@@ -110,9 +154,8 @@ export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | 
     ].filter(Boolean) as [string, string][];
 
     return (
-      <main className="mx-auto max-w-md px-5 pb-12">
-        <BrandBar>{toggle}</BrandBar>
-        <section className={`rise mt-2 rounded-2xl px-6 pb-7 pt-8 ${band}`} role="status" data-result={outcome.result}>
+      <Frame bar={bar} warning={tone !== "good"}>
+        <section className={`rise mt-1 rounded-2xl px-6 pb-7 pt-8 ${band}`} role="status" data-result={outcome.result}>
           <Icon size={44} strokeWidth={2.25} aria-hidden />
           <h1 className="mt-5 text-[32px] font-semibold leading-[1.1] tracking-[-0.01em]">{copy.title}</h1>
           <p className="mt-3 text-[17px] leading-[1.5]">{copy.body}</p>
@@ -144,34 +187,27 @@ export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | 
         )}
 
         <div className="mt-7 space-y-3">
-          {tone !== "good" && !retry && (
-            <a href={`tel:${SUPPORT_TEL}`} className="num flex h-14 items-center justify-center gap-2.5 rounded-xl bg-ink font-medium text-white hover:bg-black">
-              <Phone size={18} strokeWidth={1.75} aria-hidden /> {t.call} {SUPPORT_PHONE}
-            </a>
+          {retry && (
+            <button type="button" onClick={() => setOutcome(null)} className="h-14 w-full rounded-xl bg-gold font-semibold transition-colors hover:bg-gold-press">{t.retry}</button>
           )}
-          {fakeToken ? null : retry ? (
-            <>
-              <button type="button" onClick={() => setOutcome(null)} className="h-14 w-full rounded-xl bg-gold font-medium hover:bg-gold-press">{t.retry}</button>
-              <a href={`tel:${SUPPORT_TEL}`} className="num flex h-14 items-center justify-center gap-2.5 rounded-xl border border-line font-medium hover:bg-raised">
-                <Phone size={18} strokeWidth={1.75} aria-hidden /> {t.call} {SUPPORT_PHONE}
-              </a>
-            </>
-          ) : (
+          {tone !== "good" && (
+            <WhatsAppHelp className={retry ? "pb-3 pt-4" : "pb-3"} title={t.help} message={about(t.told(copy.title), outcome.serial ?? unit?.serial)} />
+          )}
+          {!retry && !fakeToken && (
             // A full page load on purpose: it clears the label that was scanned.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
-            <a href="/" className="flex h-14 items-center justify-center rounded-xl border border-line font-medium hover:bg-raised">{t.again}</a>
+            <a href="/" className="flex h-14 items-center justify-center rounded-xl bg-gold font-semibold transition-colors hover:bg-gold-press">{t.again}</a>
           )}
+          {homeButton}
         </div>
-      </main>
+      </Frame>
     );
   }
 
   const field = "h-14 w-full rounded-xl border border-black/20 bg-white px-4 text-[17px] placeholder:text-black/35 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
 
   return (
-    <main className="mx-auto max-w-md px-5 pb-12">
-      <BrandBar>{toggle}</BrandBar>
-
+    <Frame bar={bar}>
       {unit ? (
         <div className="mt-2 flex items-center gap-5">
           <ProductPhoto src={unit.image} alt={unit.name} size={256} className="size-32 rounded-2xl" priority />
@@ -182,12 +218,20 @@ export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | 
           </div>
         </div>
       ) : (
-        <h1 className="mt-8 text-[32px] font-semibold leading-tight tracking-[-0.01em]">{t.title}</h1>
+        <>
+          {/* The lower half of a real label, so people see which part to scratch */}
+          <div className="h-[128px] overflow-hidden rounded-2xl bg-gold">
+            <div className="mx-auto w-[88%] max-w-[310px]">
+              <Image src={exampleLabel} alt={t.example} preload sizes="310px" className="-mt-[51.3%] w-full rounded-b-md" />
+            </div>
+          </div>
+          <h1 className="mt-5 text-[32px] font-semibold leading-tight tracking-[-0.01em]">{t.title}</h1>
+        </>
       )}
 
-      <p className={`${unit ? "mt-6" : "mt-3"} text-[17px] leading-[1.5] text-soft`}>{t.lead(codeLength)}</p>
+      <p className={`${unit ? "mt-6" : "mt-2"} text-[17px] leading-[1.5] text-soft`}>{t.lead(codeLength)}</p>
 
-      <form onSubmit={submit} noValidate className="mt-6">
+      <form onSubmit={submit} noValidate className="mt-5">
         <div className="flex items-baseline justify-between">
           <label htmlFor="code" className="text-[15px] font-medium">{t.code}</label>
           <span className="num text-[13px] text-mute" aria-hidden>{code.length}/{codeLength}</span>
@@ -199,11 +243,13 @@ export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | 
             className="num h-14 w-full rounded-lg bg-white text-center text-[26px] font-semibold tracking-[0.06em] placeholder:font-normal placeholder:text-black/20 focus:outline-none focus:ring-2 focus:ring-ink" />
         </div>
 
-        <label htmlFor="phone" className="mt-6 block text-[15px] font-medium">{t.phone}</label>
+        <div className="mt-5 flex items-baseline justify-between gap-3">
+          <label htmlFor="phone" className="text-[15px] font-medium">{t.phone}</label>
+          <span id="phone-hint" className="text-[14px] text-mute">{t.phoneHint}</span>
+        </div>
         <input id="phone" ref={phoneRef} value={phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={18}
           onChange={(e) => { setPhone(e.target.value); setError(null); }} placeholder="0712 345 678"
           aria-describedby="phone-hint" aria-invalid={error === "errPhone"} className={`num mt-2 ${field}`} />
-        <p id="phone-hint" className="mt-2 text-[14px] text-mute">{t.phoneHint}</p>
 
         <details className="group mt-5 border-y border-line">
           <summary className="flex h-14 list-none items-center justify-between text-[15px]">
@@ -229,13 +275,12 @@ export function CheckScreen({ unit, codeLength, fakeToken }: { unit: UnitInfo | 
         )}
 
         <button type="submit" disabled={busy}
-          className="mt-6 flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-gold text-[17px] font-semibold transition-[background-color,transform] hover:bg-gold-press active:scale-[0.98] disabled:opacity-60">
+          className="mt-5 flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-gold text-[17px] font-semibold transition-[background-color,transform] hover:bg-gold-press active:scale-[0.98] disabled:opacity-60">
           {busy ? <><Loader2 size={18} className="animate-spin" aria-hidden /> {t.busy}</> : t.submit}
         </button>
       </form>
-      <p className="mt-8 text-center text-[14px] text-mute">
-        <a href={`tel:${SUPPORT_TEL}`} className="num hover:text-ink">{t.call} {SUPPORT_PHONE}</a>
-      </p>
-    </main>
+      <WhatsAppHelp className="mt-6" title={t.help} message={about(t.hello, unit?.serial)} />
+      <div className="mt-3 sm:hidden">{homeButton}</div>
+    </Frame>
   );
 }

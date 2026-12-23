@@ -13,7 +13,7 @@ export function ProductPhoto({ src, alt, size, className = "", priority }: {
     );
   }
   return (
-    <Image src={src} alt={alt} width={size} height={size} priority={priority}
+    <Image src={src} alt={alt} width={size} height={size} preload={priority}
       unoptimized={src.startsWith("/api/")} className={`shrink-0 bg-white object-contain ${className}`} />
   );
 }

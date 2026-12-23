@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { hashPhone } from "./codes";
 import { normalizePhone } from "./format";
+import { SMS_LIMIT } from "./messages";
 
 /**
  * SMS leaves through our own small service on the server whose address
@@ -35,7 +36,8 @@ async function callRelay(body: Record<string, unknown>): Promise<{ ok: boolean; 
 export const wasAccepted = (text: string) => /^000\b/.test(text) || /send success/i.test(text);
 
 /** Never throws: the customer still sees the answer on screen if the SMS fails. */
-export async function sendSms(to: string, body: string): Promise<boolean> {
+export async function sendSms(to: string, text: string): Promise<boolean> {
+  const body = text.slice(0, SMS_LIMIT);
   const { url } = relay();
   const reply = await callRelay({ to: normalizePhone(to), text: body });
   const sent = reply.ok && wasAccepted(reply.text);

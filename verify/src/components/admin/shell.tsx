@@ -34,7 +34,7 @@ export function Shell({ children, email, alerts }: { children: React.ReactNode; 
     <div className="min-h-dvh bg-page lg:pl-60">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line bg-white px-3 pb-4 lg:flex">
         <Link href="/admin" className="flex h-[72px] items-center gap-2.5 px-3">
-          <Image src={logo} alt="" className="h-8 w-auto" priority />
+          <Image src={logo} alt="" className="h-8 w-auto" loading="eager" />
           <span className="font-semibold">Original Plus</span>
         </Link>
         <nav className="mt-2 space-y-0.5">

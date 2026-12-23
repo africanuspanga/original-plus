@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2 } from "lucide-react";
+import { Camera, Eye, EyeOff, Loader2 } from "lucide-react";
 import {
   activateLabels, batchAction, changePassword, createBatch, createProduct, login, makeLabels, sendTestSms, updateProduct,
   type FormState,
@@ -29,6 +29,7 @@ function Submit({ busy, children, kind = "gold", className = "" }: { busy: boole
 
 export function LoginForm() {
   const [state, action, busy] = useActionState(login, null);
+  const [visible, setVisible] = useState(false);
   return (
     <form action={action} className="space-y-4">
       <div>
@@ -37,7 +38,13 @@ export function LoginForm() {
       </div>
       <div>
         <label htmlFor="password" className={labelClass}>Password</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className={`${inputClass} h-12`} />
+        <div className="relative">
+          <input id="password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required className={`${inputClass} h-12 pr-12`} />
+          <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-[10px] text-mute transition-colors hover:text-ink">
+            {visible ? <EyeOff size={18} strokeWidth={1.75} aria-hidden /> : <Eye size={18} strokeWidth={1.75} aria-hidden />}
+          </button>
+        </div>
       </div>
       <Notice state={state} />
       <Submit busy={busy} className="h-12 w-full">Sign in</Submit>

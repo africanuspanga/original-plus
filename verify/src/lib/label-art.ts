@@ -3,7 +3,7 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
-import { SUPPORT_PHONE, VERIFY_HOST, VERIFY_URL } from "./brand";
+import { SUPPORT, VERIFY_HOST, VERIFY_URL } from "./brand";
 import { groupDigits } from "./format";
 
 /** Millimetres to PDF points. */
@@ -112,9 +112,9 @@ export function drawLabel(kit: Kit, page: PDFPage, l: Label, x: number, y: numbe
   if (l.size) write(l.size.split("·")[0].trim(), tx, 13.4 + lines.length * 2.5, 5.2, kit.regular, SOFT);
   write(l.serial, tx, 22.2, 6.2, kit.bold);
 
-  write("Kwangua hapa, upate namba ya siri", 2.6, 26.4, 5.4, kit.medium);
+  write("Kwangua hapa, upate namba ya siri", 2.6, 25.7, 5.4, kit.medium);
 
-  const strip = { x: x + u(2.6), y: y + u(LABEL_H - 34.6), w: u(LABEL_W - 5.2), h: u(7) };
+  const strip = { x: x + u(2.6), y: y + u(LABEL_H - 33.1), w: u(LABEL_W - 5.2), h: u(6.4) };
   page.drawRectangle({ x: strip.x, y: strip.y, width: strip.w, height: strip.h, color: SILVER });
   for (let i = 2; i < 40; i += 1.6) {
     const top = Math.min(strip.w, u(i));
@@ -133,7 +133,6 @@ export function drawLabel(kit: Kit, page: PDFPage, l: Label, x: number, y: numbe
     cx += kit.bold.widthOfTextAtSize(ch, codeSize) + spacing;
   }
 
-  write(VERIFY_HOST, 2.6, 37.9, 5, kit.medium);
-  const phoneWidth = kit.medium.widthOfTextAtSize(SUPPORT_PHONE, pt(5));
-  page.drawText(SUPPORT_PHONE, { x: x + u(LABEL_W - 2.6) - phoneWidth, y: at(0, 37.9).y, size: pt(5), font: kit.medium, color: INK });
+  write(VERIFY_HOST, 2.6, 35.7, 5, kit.medium);
+  write(`WhatsApp ${SUPPORT.map((s) => s.phone).join(" · ")}`, 2.6, 38, 5, kit.medium);
 }
