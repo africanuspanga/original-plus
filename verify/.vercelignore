@@ -1,0 +1,9 @@
+.env*
+.local
+.next
+node_modules
+print
+server
+supabase
+tests
+scripts

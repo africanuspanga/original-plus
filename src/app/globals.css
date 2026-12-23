@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "../../verify";
 
 @theme {
   --color-gold: #f2c400;
